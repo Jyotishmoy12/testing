@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  # Search Engine
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.1
+    container_name: asset-es
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false # Disabled for local dev simplicity
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+    networks:
+      - asset-network
+
+  # Cache Layer
+  redis:
+    image: redis:7.2-alpine
+    container_name: asset-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - asset-network
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: asset-prom
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - asset-network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: asset-grafana
+    ports:
+      - "3000:3000"
+    networks:
+      - asset-network
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+
+networks:
+  asset-network:
+    driver: bridge
